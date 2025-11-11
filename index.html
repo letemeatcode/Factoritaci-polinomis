@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factorització de Polinomis</title>
+    <!-- Càrrega de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Configuració del cos per ocupar tota la finestra */
+        html, body, #app {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Evita scrolls innecessaris */
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Estil per a les diapositives (totes ocultes per defecte) */
+        .slide {
+            height: calc(100vh - 8rem); /* Alçada total menys l'espai de la navegació */
+            display: none;
+            padding: 2rem;
+            transition: opacity 0.5s ease-in-out;
+            background: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            /* Centrar contingut dins de la diapositiva */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Estil per a la diapositiva activa */
+        .slide.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Estil per a les taules de Ruffini (dentro de KaTeX) */
+        .slide table {
+            width: 100%;
+            margin-top: 1.5rem;
+            border-collapse: collapse;
+        }
+
+        .slide th, .slide td {
+            border: 1px solid #e5e7eb;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .slide th {
+            background-color: #f3f4f6;
+        }
+
+        /* Estil per als botons de navegació */
+        .nav-button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .nav-button:disabled {
+            background-color: #d1d5db;
+            color: #6b7280;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Override KaTeX display style for better layout */
+        .katex-display {
+            margin-top: 1.5em;
+            margin-bottom: 1.5em;
+            padding: 0.5rem;
+            background-color: #f9f9f9;
+            border-radius: 0.5rem;
+        }
+        
+    </style>
+    <!-- KaTeX per a la visualització de fórmules matemàtiques -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" xintegrity="sha384-GvrFk55p+Wz0I2+4/B+48Tz6zJmE/G7/rQz9k6qB1Wq6W/R0J0S2/B+Q8/W+E/t" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" xintegrity="sha384-6t7W96b3tqPz6k6b0g5FfK4f3F8F8jG3k6R8w4F9F1W9xW5xW2tq/R0J0S2/B+Q8/W+E/t" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" xintegrity="sha384-GvrFk55p+Wz0I2+4/B+48Tz6zJmE/G7/rQz9k6qB1Wq6W/R0J0S2/B+Q8/W+E/t" crossorigin="anonymous"></script>
+</head>
+<body class="bg-gray-100 flex flex-col p-4 sm:p-8">
+
+    <div id="app" class="flex-grow flex flex-col max-w-6xl mx-auto w-full">
+        <!-- Àrea de les Diapositives -->
+        <div id="slides-container" class="flex-grow">
+            <!-- Les diapositives s'injectaran aquí mitjançant JS -->
+        </div>
+
+        <!-- Barra de Navegació i Estat -->
+        <div id="navigation-bar" class="flex justify-between items-center p-4 bg-white rounded-xl shadow-lg mt-4 z-10">
+            <button id="prev-btn" class="nav-button bg-indigo-500 hover:bg-indigo-600 text-white shadow-md transition-shadow duration-300 hover:shadow-lg" disabled>
+                Anterior
+            </button>
+            <span id="slide-indicator" class="text-lg font-semibold text-gray-700">Diapositiva X de Y</span>
+            <button id="next-btn" class="nav-button bg-indigo-500 hover:bg-indigo-600 text-white shadow-md transition-shadow duration-300 hover:shadow-lg">
+                Següent
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Array per guardar el contingut de cada diapositiva
+        const slidesContent = [
+            // SLIDE 1: Títol i Introducció
+            {
+                title: "Factorització de Polinomis",
+                subtitle: "1. Introducció: Què és Factoritzar?",
+                content: `
+                    <p class="text-xl mb-4 font-semibold text-gray-600">Definició:</p>
+                    <p class="text-2xl leading-relaxed text-indigo-700">Expressar un polinomi com un producte de factors irreductibles.</p>
+                    <div class="mt-8">
+                        <p class="text-xl font-semibold mb-2 text-gray-600">Objectius clau:</p>
+                        <ul class="list-disc list-inside text-xl ml-4 space-y-2">
+                            <li>Simplificar expressions</li>
+                            <li>Resoldre equacions ($\\(P(x)=0\\)$)</li>
+                            <li>Determinar les arrels</li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 p-4 bg-indigo-50 rounded-lg">
+                        <p class="text-lg font-mono">Teorema Fonamental de l'Àlgebra:</p>
+                        <p class="text-xl">Un polinomi de grau $n$ té exactament $n$ arrels.</p>
+                        <div class="text-center mt-4">
+                            $$P(x) = (x - a_1)^{k_1} \\cdot (x - a_2)^{k_2} \\cdot \\dots \\cdot Q(x)$$
+                        </div>
+                    </div>
+                `
+            },
+
+            // SLIDE 2: Mètode 1: Factor Comú
+            {
+                title: "Mètode 1: Extracció de Factor Comú",
+                subtitle: "El primer pas en tota factorització",
+                content: `
+                    <p class="text-xl mb-4 leading-relaxed">Consisteix a trobar el Màxim Comú Divisor (MCD) dels coeficients i la variable amb el menor exponent.</p>
+                    <div class="grid md:grid-cols-2 gap-6 mt-8">
+                        <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                            <p class="font-bold text-xl mb-2 text-green-700">Exemple 1</p>
+                            <p class="text-lg">Polinomi: $\\mathbf{P(x) = 6x^4 - 9x^3 + 12x^2}$</p>
+                            <ul class="text-base mt-2 ml-4 list-disc">
+                                <li>MCD(6, 9, 12) = 3</li>
+                                <li>Menor exponent: $x^2$</li>
+                            </ul>
+                            <div class="text-center mt-3">
+                                <p class="text-2xl font-bold text-gray-800">$$P(x) = 3x^2(2x^2 - 3x + 4)$$</p>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                            <p class="font-bold text-xl mb-2 text-yellow-700">Exemple 2</p>
+                            <p class="text-lg">Polinomi: $\\mathbf{P(x) = 5x^5 + 2x^3}$</p>
+                            <ul class="text-base mt-2 ml-4 list-disc">
+                                <li>MCD(5, 2) = 1</li>
+                                <li>Menor exponent: $x^3$</li>
+                            </ul>
+                            <div class="text-center mt-3">
+                                <p class="text-2xl font-bold text-gray-800">$$P(x) = x^3(5x^2 + 2)$$</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+
+            // SLIDE 3: Mètode 2: Identitats Notables
+            {
+                title: "Mètode 2: Identitats Notables",
+                subtitle: "Revertir els productes notables",
+                content: `
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <h3 class="font-bold text-xl mb-3 text-blue-700">Diferència de Quadrats</h3>
+                            <div class="text-center">
+                                <p class="text-2xl font-bold mb-3">$$\\mathbf{a^2 - b^2 = (a - b)(a + b)}$$</p>
+                            </div>
+                            <p class="text-lg mt-4">Exemples:</p>
+                            <ul class="list-disc list-inside text-base ml-4">
+                                <li>$x^2 - 16 = \\mathbf{(x - 4)(x + 4)}$</li>
+                                <li>$4x^2 - 9y^2 = \\mathbf{(2x - 3y)(2x + 3y)}$</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                            <h3 class="font-bold text-xl mb-3 text-purple-700">Trinomi Quadrat Perfecte (TQP)</h3>
+                            <div class="text-center space-y-2">
+                                <p class="text-xl font-bold">$$\\mathbf{a^2 + 2ab + b^2 = (a + b)^2}$$</p>
+                                <p class="text-xl font-bold">$$\\mathbf{a^2 - 2ab + b^2 = (a - b)^2}$$</p>
+                            </div>
+                            <p class="text-lg mt-4">Exemples:</p>
+                            <ul class="list-disc list-inside text-base ml-4">
+                                <li>$x^2 + 10x + 25 = \\mathbf{(x + 5)^2}$</li>
+                                <li>$9x^2 - 12x + 4 = \\mathbf{(3x - 2)^2}$</li>
+                            </ul>
+                        </div>
+                    </div>
+                `
+            },
+
+            // SLIDE 4: Mètode 3: Regla de Ruffini
+            {
+                title: "Mètode 3: Regla de Ruffini",
+                subtitle: "Determinació de les arrels enteres",
+                content: `
+                    <p class="text-xl mb-4 leading-relaxed">Si $\\mathbf{P(a) = 0}$, llavors $a$ és una arrel i $\\mathbf{(x - a)}$ és un factor. Utilitzem els divisors del terme independent.</p>
+
+                    <div class="mt-6 p-4 bg-red-50 rounded-lg border border-red-200">
+                        <p class="font-bold text-xl mb-2 text-red-700">Exemple: $\\mathbf{P(x) = x^3 - 7x + 6}$</p>
+                        <p class="text-lg mb-4">Divisors de 6: $\\pm 1, \\pm 2, \\pm 3, \\pm 6$</p>
+
+                        <!-- Taula de Ruffini per x=1 -->
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <tr class="bg-gray-200"><th></th><th>1</th><th>0</th><th>-7</th><th>6</th></tr>
+                                <tr><td>1</td><td></td><td>1</td><td>1</td><td>-6</td></tr>
+                                <tr class="font-bold bg-green-100"><td></td><td>1</td><td>1</td><td>-6</td><td>0</td></tr>
+                            </table>
+                        </div>
+                        <p class="text-center mt-3 text-lg font-semibold">Quocient $Q(x) = x^2 + x - 6$</p>
+                        
+                        <!-- Factorització final -->
+                        <div class="text-center mt-4">
+                            <p class="text-2xl font-bold text-gray-800">Factorització Final: $P(x) = (x - 1)(x - 2)(x + 3)$</p>
+                        </div>
+                    </div>
+                `
+            },
+            
+            // SLIDE 5: Mètode 4: Fórmula General
+            {
+                title: "Mètode 4: Fórmula General",
+                subtitle: "Per a Polinomis de Grau 2 ($ax^2 + bx + c$)",
+                content: `
+                    <p class="text-xl mb-4 leading-relaxed">Quan Ruffini no funciona o el polinomi és de grau 2, utilitzem la fórmula quadràtica per trobar les arrels $x_1$ i $x_2$.</p>
+
+                    <div class="text-center my-8 p-4 bg-indigo-100 rounded-xl">
+                        <p class="text-2xl font-extrabold text-indigo-700 mb-3">Fórmula</p>
+                        <p class="text-3xl font-bold">$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$</p>
+                    </div>
+
+                    <p class="text-xl font-semibold mb-3">Relació amb la Factorització:</p>
+                    <div class="text-center mb-6">
+                        <p class="text-2xl font-bold">$$ax^2 + bx + c = a(x - x_1)(x - x_2)$$</p>
+                    </div>
+
+                    <div class="p-3 bg-yellow-50 rounded-lg">
+                        <p class="text-lg font-bold text-yellow-700">Exemple: $P(x) = 2x^2 - 4x - 6$</p>
+                        <p class="text-base mt-1">Arrels trobades: $x_1 = 3$, $x_2 = -1$</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-2">Factorització: $\\mathbf{2(x - 3)(x + 1)}$</p>
+                    </div>
+                `
+            },
+
+            // SLIDE 6: Exemple Combinat
+            {
+                title: "Exemple de Factorització Combinada",
+                subtitle: "Aplicant tots els mètodes",
+                content: `
+                    <p class="text-xl font-bold mb-4 text-center">Polinomi: $\\mathbf{P(x) = 2x^4 - 2x^3 - 18x^2 + 18x}$</p>
+
+                    <ol class="list-decimal list-inside text-xl ml-4 space-y-4 mt-6">
+                        <li>
+                            <span class="font-semibold text-indigo-700">Pas 1: Factor Comú</span>
+                            <div class="ml-4">$$P(x) = 2x(x^3 - x^2 - 9x + 9)$$</div>
+                        </li>
+                        <li>
+                            <span class="font-semibold text-indigo-700">Pas 2: Agrupació (en $Q(x)$)</span>
+                            <div class="ml-4">$$Q(x) = x^2(x - 1) - 9(x - 1) = (x^2 - 9)(x - 1)$$</div>
+                        </li>
+                        <li>
+                            <span class="font-semibold text-indigo-700">Pas 3: Identitat Notable</span>
+                            <div class="ml-4">$x^2 - 9$ és una diferència de quadrats.</div>
+                        </li>
+                    </ol>
+
+                    <div class="text-center mt-8 p-4 bg-green-100 rounded-lg">
+                        <p class="text-2xl font-extrabold text-green-700">Factorització Final</p>
+                        <p class="text-3xl font-bold text-gray-800">$$P(x) = 2x(x - 1)(x - 3)(x + 3)$$</p>
+                    </div>
+                `
+            },
+
+            // SLIDE 7: Aplicacions i Conclusió
+            {
+                title: "Aplicacions i Conclusió",
+                subtitle: "Per què és important la factorització?",
+                content: `
+                    <p class="text-2xl font-semibold mb-6 text-indigo-700">La factorització és la base de la resolució algebraica.</p>
+                    
+                    <div class="grid md:grid-cols-3 gap-6 mt-6">
+                        <div class="p-4 bg-gray-100 rounded-lg shadow-md">
+                            <h3 class="font-bold text-xl mb-2">1. Resolució d'Equacions</h3>
+                            <p class="text-lg">Trobar les solucions de $\\mathbf{P(x) = 0}$ igualant cada factor a zero.</p>
+                        </div>
+                        <div class="p-4 bg-gray-100 rounded-lg shadow-md">
+                            <h3 class="font-bold text-xl mb-2">2. Simplificació</h3>
+                            <p class="text-lg">Simplificar fraccions algebraiques cancel·lant factors comuns.</p>
+                        </div>
+                        <div class="p-4 bg-gray-100 rounded-lg shadow-md">
+                            <h3 class="font-bold text-xl mb-2">3. Anàlisi de Funcions</h3>
+                            <p class="text-lg">Determinar els punts de tall (arrels) per a dibuixar la gràfica d'una funció.</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 text-center text-3xl font-extrabold text-gray-800">
+                        <p>Gràcies per la vostra atenció!</p>
+                    </div>
+                `
+            }
+        ];
+
+        let currentSlideIndex = 0;
+        const slidesContainer = document.getElementById('slides-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const slideIndicator = document.getElementById('slide-indicator');
+
+        /**
+         * Crea tots els elements de la diapositiva al DOM a partir de l'array slidesContent.
+         */
+        function initializeSlides() {
+            slidesContent.forEach((slide, index) => {
+                const slideDiv = document.createElement('div');
+                slideDiv.className = 'slide mx-auto w-full';
+                slideDiv.id = `slide-${index}`;
+                slideDiv.innerHTML = `
+                    <h1 class="text-5xl font-extrabold text-indigo-600 mb-4">${slide.title}</h1>
+                    <h2 class="text-3xl font-semibold text-gray-700 border-b-2 border-indigo-200 pb-2 mb-8">${slide.subtitle}</h2>
+                    <div class="slide-content overflow-y-auto flex-grow">${slide.content}</div>
+                `;
+                slidesContainer.appendChild(slideDiv);
+            });
+
+            showSlide(currentSlideIndex);
+            
+            // Renderitzar matemàtiques un cop s'hagi inicialitzat el DOM
+            renderMathInElement(document.body, {
+                // Config per a KaTeX: doble barra per display style, simple per inline
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "\\[", right: "\\]", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false}
+                ],
+                throwOnError : false
+            });
+        }
+
+        /**
+         * Mostra una diapositiva específica i actualitza l'estat de navegació.
+         * @param {number} index - L'índex de la diapositiva a mostrar.
+         */
+        function showSlide(index) {
+            const slides = document.querySelectorAll('.slide');
+            
+            // Oculta totes les diapositives
+            slides.forEach(slide => {
+                slide.classList.remove('active');
+                slide.style.display = 'none';
+                slide.style.opacity = '0';
+            });
+
+            // Mostra la diapositiva actual
+            if (slides[index]) {
+                slides[index].style.display = 'flex';
+                // Utilitza setTimeout per permetre la transició d'opacitat
+                setTimeout(() => {
+                    slides[index].classList.add('active');
+                    slides[index].style.opacity = '1';
+                }, 10);
+            }
+
+            // Actualitza l'indicador i els botons
+            slideIndicator.textContent = `Diapositiva ${index + 1} de ${slidesContent.length}`;
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === slidesContent.length - 1;
+        }
+
+        /**
+         * Avança a la diapositiva següent.
+         */
+        function nextSlide() {
+            if (currentSlideIndex < slidesContent.length - 1) {
+                currentSlideIndex++;
+                showSlide(currentSlideIndex);
+            }
+        }
+
+        /**
+         * Retrocedeix a la diapositiva anterior.
+         */
+        function prevSlide() {
+            if (currentSlideIndex > 0) {
+                currentSlideIndex--;
+                showSlide(currentSlideIndex);
+            }
+        }
+
+        // --- Event Listeners ---
+
+        prevBtn.addEventListener('click', prevSlide);
+        nextBtn.addEventListener('click', nextSlide);
+
+        // Suport per a navegació amb el teclat (fletxes)
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowRight' || event.key === ' ') {
+                nextSlide();
+            } else if (event.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+        
+        // Inicialització de l'aplicació
+        window.onload = initializeSlides;
+
+    </script>
+</body>
+</html>
